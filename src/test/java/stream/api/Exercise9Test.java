@@ -37,14 +37,21 @@ public class Exercise9Test extends ClassicOnlineStore {
     public void simplestStringJoin() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Implement a {@link Collector} which can create a String with comma separated names shown in the assertion.
-         * The collector will be used by serial stream.
-         */
-        Supplier<Object> supplier = () -> new StringJoiner(",");
-        Collector<String, ?, String> toCsv = null;
-        String nameAsCsv = customerList.stream().map(Customer::getName).collect(toCsv);
-        assertThat(nameAsCsv, is("Joe,Steven,Patrick,Diana,Chris,Kathy,Alice,Andrew,Martin,Amy"));
+        Supplier<StringJoiner> supplier = () -> new StringJoiner(",");
+
+        Collector<String, StringJoiner, String> toCsv = Collector.of(
+                supplier,
+                StringJoiner::add,
+                StringJoiner::merge,
+                StringJoiner::toString
+        );
+
+        String nameAsCsv = customerList.stream()
+                .map(Customer::getName)
+                .collect(toCsv);
+
+        assertThat(nameAsCsv,
+                is("Joe,Steven,Patrick,Diana,Chris,Kathy,Alice,Andrew,Martin,Amy"));
     }
 
     @Difficult
@@ -52,18 +59,24 @@ public class Exercise9Test extends ClassicOnlineStore {
     public void mapKeyedByItems() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Implement a {@link Collector} which can create a {@link Map} with keys as item and
-         * values as {@link Set} of customers who are wanting to buy that item.
-         * The collector will be used by parallel stream.
-         */
+        Collector<Customer, Map<String, Set<String>>, Map<String, Set<String>>> toItemAsKey =
+                Collector.of(
+                        HashMap::new,
+                        (map, customer) -> customer.getWantToBuy().forEach(item ->
+                                map.computeIfAbsent(item.getName(), key -> new HashSet<>())
+                                        .add(customer.getName())),
+                        (map1, map2) -> {
+                            map2.forEach((key, value) ->
+                                    map1.merge(key, value, (set1, set2) -> {
+                                        set1.addAll(set2);
+                                        return set1;
+                                    }));
+                            return map1;
+                        }
+                );
 
-
-
-        Collector<Customer, ?, Map<String, Set<String>>> toItemAsKey = null;
         Map<String, Set<String>> itemMap =
                 customerList.stream().parallel().collect(toItemAsKey);
-
 
         assertThat(itemMap.get("plane"), containsInAnyOrder("Chris"));
         assertThat(itemMap.get("onion"), containsInAnyOrder("Patrick", "Amy"));
@@ -74,5 +87,4 @@ public class Exercise9Test extends ClassicOnlineStore {
         assertThat(itemMap.get("cable"), containsInAnyOrder("Diana", "Steven"));
         assertThat(itemMap.get("desk"), containsInAnyOrder("Alice"));
     }
-
 }

@@ -28,13 +28,16 @@ public class Exercise5Test extends ClassicOnlineStore {
     public void nameList() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Create a list of customer names by using {@link Stream#collect} and {@link Collectors#toList}
+        /*
+         * Create a list of customer names by using Stream.collect
+         * and Collectors.toList.
          */
-        List<String> nameList = null;
+        List<String> nameList = customerList.stream()
+                .map(Customer::getName)
+                .collect(Collectors.toList());
 
-        assertThat(nameList, contains("Joe", "Steven", "Patrick", "Diana", "Chris", "Kathy", "Alice", "Andrew",
-                "Martin", "Amy"));
+        assertThat(nameList, contains("Joe", "Steven", "Patrick", "Diana", "Chris",
+                "Kathy", "Alice", "Andrew", "Martin", "Amy"));
     }
 
     @Easy
@@ -42,10 +45,13 @@ public class Exercise5Test extends ClassicOnlineStore {
     public void ageSet() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Create a set of customer age by using {@link Stream#collect} and {@link Collectors#toSet}
+        /*
+         * Create a set of customer ages by using Stream.collect
+         * and Collectors.toSet.
          */
-        Set<Integer> ageSet = null;
+        Set<Integer> ageSet = customerList.stream()
+                .map(Customer::getAge)
+                .collect(Collectors.toSet());
 
         assertThat(ageSet, hasSize(9));
         assertThat(ageSet, hasItems(21, 22, 26, 27, 28, 32, 35, 36, 38));
@@ -56,10 +62,13 @@ public class Exercise5Test extends ClassicOnlineStore {
     public void nameInCsv() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Create a csv string of customer names in brackets "[]" by using {@link Collectors#joining}
+        /*
+         * Create a CSV string of customer names in brackets "[]"
+         * by using Collectors.joining.
          */
-        String string = null;
+        String string = customerList.stream()
+                .map(Customer::getName)
+                .collect(Collectors.joining(",", "[", "]"));
 
         assertThat(string, is("[Joe,Steven,Patrick,Diana,Chris,Kathy,Alice,Andrew,Martin,Amy]"));
     }
@@ -69,12 +78,15 @@ public class Exercise5Test extends ClassicOnlineStore {
     public void oldestCustomer() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
-         * Get the oldest customer by using {@link Collectors#maxBy}.
+        /*
+         * Get the oldest customer by using Collectors.maxBy.
          * Don't use any intermediate operations.
          */
-        Comparator<Customer> comparatorByAge = null;
-        Optional<Customer> oldestCustomer = null;
+        Comparator<Customer> comparatorByAge =
+                Comparator.comparing(Customer::getAge);
+
+        Optional<Customer> oldestCustomer = customerList.stream()
+                .collect(Collectors.maxBy(comparatorByAge));
 
         assertThat(oldestCustomer.get(), is(customerList.get(3)));
     }
@@ -84,13 +96,18 @@ public class Exercise5Test extends ClassicOnlineStore {
     public void ageDistribution() {
         List<Customer> customerList = this.mall.getCustomerList();
 
-        /**
+        /*
          * Create a map of age as key and number of customers as value
-         * using {@link Collectors#groupingBy} and {@link Collectors#counting}
+         * using Collectors.groupingBy and Collectors.counting.
          */
-        Map<Integer, Long> ageDistribution = null;
+        Map<Integer, Long> ageDistribution = customerList.stream()
+                .collect(Collectors.groupingBy(
+                        Customer::getAge,
+                        Collectors.counting()
+                ));
 
         assertThat(ageDistribution.size(), is(9));
+
         ageDistribution.forEach((k, v) -> {
             if (k.equals(22)) {
                 assertThat(v, is(2L));
